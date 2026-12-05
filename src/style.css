@@ -835,3 +835,161 @@ button:focus-visible {
     transition-delay: 0ms !important;
   }
 }
+
+/* First-time spotlight onboarding tour */
+
+.help-btn {
+  margin-top: 8px;
+  font-size: 0.85rem;
+  color: var(--text);
+  background: rgb(255 255 255 / 0.12);
+  border: 1px solid rgb(255 255 255 / 0.35);
+  box-shadow: none;
+  padding: 4px 12px;
+}
+
+.help-btn:hover {
+  background: rgb(255 255 255 / 0.22);
+}
+
+body.tour-active .panel:not(.tour-highlight) {
+  opacity: 0.65;
+  transition: opacity 200ms ease;
+}
+
+.panel.tour-highlight {
+  position: relative;
+  z-index: 2;
+  outline: 3px solid var(--gold);
+  outline-offset: 4px;
+  box-shadow:
+    0 0 0 6px rgb(242 176 30 / 0.25),
+    0 12px 32px rgb(0 0 0 / 0.5);
+}
+
+.tour-popover {
+  position: fixed;
+  z-index: 20;
+  width: min(360px, calc(100vw - 24px));
+  background: var(--night-2);
+  color: var(--text);
+  border: 2px solid var(--gold);
+  border-radius: 16px;
+  padding: 16px 18px;
+  box-shadow: 0 18px 48px rgb(0 0 0 / 0.6);
+}
+
+.tour-popover[hidden] {
+  display: none;
+}
+
+.tour-popover:focus-visible {
+  outline: 3px solid var(--gold);
+  outline-offset: 3px;
+}
+
+.tour-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.tour-step {
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--gold);
+}
+
+.tour-title {
+  margin: 0 0 8px;
+  font-size: 1.05rem;
+  text-transform: none;
+  letter-spacing: 0.01em;
+  color: #fff;
+}
+
+.tour-body {
+  margin: 0 0 12px;
+  font-size: 0.92rem;
+  line-height: 1.45;
+  color: var(--text);
+}
+
+.tour-prompt-box {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 14px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: rgb(5 13 28 / 0.65);
+  border: 1px solid var(--border);
+}
+
+.tour-prompt-box[hidden] {
+  display: none;
+}
+
+.tour-prompt {
+  font-size: 0.82rem;
+  line-height: 1.4;
+  color: #f6d68a;
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+
+.tour-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.tour-nav {
+  display: flex;
+  gap: 8px;
+}
+
+.tour-icon-btn,
+.tour-btn-ghost,
+.tour-btn-secondary {
+  background: rgb(255 255 255 / 0.1);
+  border: 1px solid rgb(255 255 255 / 0.3);
+  box-shadow: none;
+  color: var(--text);
+}
+
+.tour-icon-btn {
+  padding: 2px 9px;
+  font-size: 1.05rem;
+  line-height: 1.2;
+}
+
+.tour-btn-ghost {
+  background: transparent;
+  border-color: transparent;
+  color: var(--muted);
+  padding: 6px 10px;
+}
+
+.tour-icon-btn:hover,
+.tour-btn-secondary:hover:not(:disabled) {
+  background: rgb(255 255 255 / 0.2);
+}
+
+.tour-btn-ghost:hover {
+  background: rgb(255 255 255 / 0.1);
+  color: var(--text);
+}
+
+.tour-btn-secondary:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.tour-btn-primary {
+  border-color: rgb(255 255 255 / 0.85);
+}

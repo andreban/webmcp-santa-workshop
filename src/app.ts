@@ -83,6 +83,24 @@ export class WorkshopApp {
   #bound = false;
   /** Builds run one after another, even when calls overlap, so every toy gets its own animation. */
   #builds: Promise<unknown> = Promise.resolve();
+  #toolListeners = new Set<(tool: string) => void>();
+
+  onToolCall(listener: (tool: string) => void): () => void {
+    this.#toolListeners.add(listener);
+    return () => {
+      this.#toolListeners.delete(listener);
+    };
+  }
+
+  #notifyToolCall(tool: string): void {
+    for (const listener of [...this.#toolListeners]) {
+      try {
+        listener(tool);
+      } catch {
+        // Ignore observer errors so tool calls never fail.
+      }
+    }
+  }
 
   render(): void {
     this.#bindControls();
@@ -94,7 +112,12 @@ export class WorkshopApp {
   }
 
   openLetter(): Promise<rules.Letter> {
-    if (this.#arriving) return this.#arriving.then(() => this.openLetter());
+    this.#notifyToolCall("open_letter");
+    return this.#openLetter();
+  }
+
+  #openLetter(): Promise<rules.Letter> {
+    if (this.#arriving) return this.#arriving.then(() => this.#openLetter());
     if (this.#opening) return this.#opening;
     this.#log("open_letter", {}, "📜");
     if (this.#letterPhase === "open") {
@@ -122,7 +145,7 @@ export class WorkshopApp {
   #bindControls(): void {
     if (this.#bound) return;
     this.#bound = true;
-    element<HTMLButtonElement>("empty-sack").onclick = () => void this.emptySack();
+    element<HTMLButtonElement>("empty-sack").onclick = () => void this.#emptySack();
     element<HTMLButtonElement>("skip-letter").onclick = () => void this.#skipLetter();
     element<HTMLButtonElement>("open-letter-btn").onclick = () => void this.#openFromButton();
   }
@@ -131,7 +154,7 @@ export class WorkshopApp {
     const button = element<HTMLButtonElement>("open-letter-btn");
     const active = document.activeElement;
     const shouldRestore = active === button || active == null || active === document.body;
-    await this.openLetter();
+    await this.#openLetter();
     if (
       button.hidden &&
       shouldRestore &&
@@ -172,6 +195,7 @@ export class WorkshopApp {
   }
 
   buildToy(wish: Wish): Promise<BuiltToy & { sackSize: number }> {
+    this.#notifyToolCall("build_toy");
     this.#log("build_toy", wish, TOY_EMOJI[wish.toy]);
     const build = this.#builds.then(() => this.#build(wish));
     this.#builds = build;
@@ -192,6 +216,7 @@ export class WorkshopApp {
   }
 
   async loadSleigh(to: string, address: string): Promise<Delivery | Refusal> {
+    this.#notifyToolCall("load_sleigh");
     this.#log("load_sleigh", { to, address }, "🛷");
     await this.#builds; // The sleigh waits for toys still on the bench.
     if (this.#flying) return { error: "The sleigh is still out delivering. Try again in a few seconds.", code: "SLEIGH_BUSY", retryable: true };
@@ -221,6 +246,11 @@ export class WorkshopApp {
   }
 
   emptySack(): { removed: number } {
+    this.#notifyToolCall("empty_sack");
+    return this.#emptySack();
+  }
+
+  #emptySack(): { removed: number } {
     const removed = this.#state.sack.length;
     this.#log("empty_sack", {}, "🧺");
     this.#state = rules.emptySack(this.#state);
