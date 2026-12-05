@@ -22,6 +22,7 @@
       <h1><span class="tree" aria-hidden="true">🎄</span> Santa's Workshop <span class="tree" aria-hidden="true">🎄</span></h1>
       <p>Every letter is different. Read it, build the toys, load the sleigh.</p>
       <p class="counter">Letters answered: <strong id="delivered">0</strong></p>
+      <button id="onboarding-replay" class="help-btn" type="button" aria-controls="onboarding-tour" aria-expanded="false">? How to play</button>
       <p id="no-webmcp" class="warning" hidden>
         WebMCP isn't available in this browser, so no tools are registered. Use Chrome with WebMCP enabled.
       </p>
@@ -49,7 +50,7 @@
         </button>
       </section>
 
-      <section class="panel bench" aria-labelledby="bench-title">
+      <section id="bench" class="panel bench" aria-labelledby="bench-title">
         <h2 id="bench-title">The workbench</h2>
         <div class="elf-row">
           <span id="elf" class="elf" data-mood="busy" role="img" aria-label="An elf">🧝</span>
@@ -66,7 +67,7 @@
         </div>
       </section>
 
-      <section class="panel sky" aria-labelledby="sky-title">
+      <section id="sky" class="panel sky" aria-labelledby="sky-title">
         <h2 id="sky-title" class="visually-hidden">The sleigh</h2>
         <span class="moon" aria-hidden="true">🌙</span>
         <span class="stars" aria-hidden="true"></span>
@@ -78,11 +79,39 @@
         <div class="roofs" aria-hidden="true"><span>🏠</span><span>🏡</span><span>⛪</span><span>🏠</span><span>🏡</span><span>🏠</span></div>
       </section>
 
-      <section class="panel log-panel" aria-labelledby="log-title">
+      <section id="log-panel" class="panel log-panel" aria-labelledby="log-title">
         <h2 id="log-title">📜 Tool calls</h2>
         <ol id="log" class="log"></ol>
       </section>
     </main>
+    <aside
+      id="onboarding-tour"
+      class="tour-popover"
+      role="dialog"
+      aria-modal="false"
+      aria-labelledby="onboarding-title"
+      aria-describedby="onboarding-body"
+      tabindex="-1"
+      hidden
+    >
+      <div class="tour-header">
+        <span id="onboarding-step" class="tour-step"></span>
+        <button id="onboarding-close" class="tour-icon-btn" type="button" aria-label="Close tour">×</button>
+      </div>
+      <h2 id="onboarding-title" class="tour-title"></h2>
+      <p id="onboarding-body" class="tour-body"></p>
+      <div id="onboarding-prompt-box" class="tour-prompt-box" hidden>
+        <code id="onboarding-prompt" class="tour-prompt"></code>
+        <button id="onboarding-copy" class="tour-btn-secondary" type="button">Copy prompt</button>
+      </div>
+      <div class="tour-actions">
+        <button id="onboarding-skip" class="tour-btn-ghost" type="button">Skip</button>
+        <div class="tour-nav">
+          <button id="onboarding-back" class="tour-btn-secondary" type="button">Back</button>
+          <button id="onboarding-next" class="tour-btn-primary" type="button">Next</button>
+        </div>
+      </div>
+    </aside>
     <p id="announcer" class="visually-hidden" role="status"></p>
     <script type="module" src="/src/main.ts"></script>
   </body>

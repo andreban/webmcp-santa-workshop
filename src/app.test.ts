@@ -608,3 +608,52 @@ describe("WorkshopApp Next letter skip arrival", () => {
     expect(elements["elf-says"].textContent).toBe("A new letter has arrived.");
   });
 });
+
+describe("WorkshopApp onToolCall", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+
+  it("notifies listeners on openLetter, buildToy, loadSleigh, and emptySack, supports unsubscribe, and isolates errors", async () => {
+    vi.useFakeTimers();
+    const { elements } = setupDom({ reducedMotion: true });
+    const app = new WorkshopApp();
+    app.render();
+
+    const calls: string[] = [];
+    const unsubError = app.onToolCall(() => {
+      throw new Error("observer boom");
+    });
+    const unsub = app.onToolCall((tool) => calls.push(tool));
+
+    const openPromise = app.openLetter();
+    await vi.runAllTimersAsync();
+    const letter = await openPromise;
+
+    const buildPromise = app.buildToy(letter.wishes[0]);
+    await vi.runAllTimersAsync();
+    await buildPromise;
+
+    const loadPromise = app.loadSleigh(letter.child, letter.chimney);
+    await vi.runAllTimersAsync();
+    await loadPromise;
+
+    app.emptySack();
+
+    expect(calls).toEqual(["open_letter", "build_toy", "load_sleigh", "empty_sack"]);
+
+    // UI button clicks do not notify tool listeners.
+    elements["open-letter-btn"].onclick?.();
+    await vi.runAllTimersAsync();
+    elements["empty-sack"].onclick?.();
+    elements["skip-letter"].onclick?.();
+    await vi.runAllTimersAsync();
+    expect(calls).toEqual(["open_letter", "build_toy", "load_sleigh", "empty_sack"]);
+
+    unsub();
+    unsubError();
+    app.emptySack();
+    expect(calls).toEqual(["open_letter", "build_toy", "load_sleigh", "empty_sack"]);
+  });
+});

@@ -5,6 +5,7 @@
 
 import "./style.css";
 import { WorkshopApp } from "./app";
+import { initOnboarding } from "./onboarding";
 import { registerTools } from "./tools";
 
 /** Decorations only: a garland of bulbs and drifting snowflakes, hidden from assistive tech. */
@@ -30,7 +31,8 @@ decorate();
 const app = new WorkshopApp();
 app.render();
 
-if (document.modelContext) {
+const hasWebMcp = Boolean(document.modelContext);
+if (hasWebMcp) {
   // The page lives as long as its tools, so this is never aborted today; it is
   // here so a future view change can unregister them.
   const tools = new AbortController();
@@ -38,3 +40,5 @@ if (document.modelContext) {
 } else {
   document.getElementById("no-webmcp")!.hidden = false;
 }
+
+initOnboarding(app, { hasWebMcp });
