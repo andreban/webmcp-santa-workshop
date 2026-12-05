@@ -251,6 +251,7 @@ export class OnboardingTour {
   #currentStep = 0;
   #highlightedTarget: HTMLElement | null = null;
   #copyTimer: ReturnType<typeof setTimeout> | null = null;
+  #copyRequestId = 0;
   #unsubscribeTools: (() => void) | null = null;
   #listenersAttached = false;
   #destroyed = false;
@@ -320,9 +321,12 @@ export class OnboardingTour {
 
   open(stepIndex = 0, source: OpenSource = "replay"): void {
     if (this.#destroyed || !this.#dom) return;
-    const clamped = clamp(stepIndex, 0, TOUR_STEPS.length - 1);
+    const normalized = Number.isFinite(stepIndex) ? Math.trunc(stepIndex) : 0;
+    const clamped = clamp(normalized, 0, TOUR_STEPS.length - 1);
     this.#currentStep = clamped;
     this.#isOpen = true;
+    this.#copyRequestId += 1;
+    this.#clearCopyTimer();
     this.#resetCopyLabel();
 
     document.body?.classList?.add("tour-active");
@@ -354,6 +358,7 @@ export class OnboardingTour {
   close(reason: CloseReason): void {
     if (!this.#isOpen || !this.#dom) return;
     this.#isOpen = false;
+    this.#copyRequestId += 1;
     this.#clearCopyTimer();
     this.#resetCopyLabel();
     this.#clearHighlight();
@@ -373,6 +378,7 @@ export class OnboardingTour {
   destroy(): void {
     if (this.#destroyed) return;
     this.#destroyed = true;
+    this.#copyRequestId += 1;
     this.#unsubscribeTools?.();
     this.#unsubscribeTools = null;
     this.#clearCopyTimer();
@@ -395,6 +401,10 @@ export class OnboardingTour {
 
   #renderStep(): void {
     if (!this.#dom) return;
+    this.#copyRequestId += 1;
+    this.#clearCopyTimer();
+    this.#resetCopyLabel();
+
     const step = TOUR_STEPS[this.#currentStep];
     const isLast = this.#currentStep === TOUR_STEPS.length - 1;
 
@@ -402,8 +412,8 @@ export class OnboardingTour {
     this.#dom.title.textContent = step.title;
     if (step.id === "log-panel") {
       this.#dom.body.textContent = this.#hasWebMcp
-        ? "Live WebMCP tool calls stream here. WebMCP tools are active in this browser—try this prompt with an AI agent:"
-        : "Live WebMCP tool calls stream here. WebMCP is not enabled in this browser, so no agent tools are registered—try Chrome with WebMCP enabled.";
+        ? `${step.body} WebMCP tools are active in this browser—try this prompt with an AI agent:`
+        : `${step.body} WebMCP is not enabled in this browser, so no agent tools are registered—try Chrome with WebMCP enabled.`;
     } else {
       this.#dom.body.textContent = step.body;
     }
@@ -411,6 +421,9 @@ export class OnboardingTour {
     const showPrompt = isLast && this.#hasWebMcp;
     this.#dom.promptBox.hidden = !showPrompt;
     this.#dom.promptCode.textContent = showPrompt ? EXAMPLE_PROMPT : "";
+    if (this.#currentStep === 0 && typeof document !== "undefined" && document.activeElement === this.#dom.backBtn) {
+      this.#dom.nextBtn.focus?.({ preventScroll: true });
+    }
     this.#dom.backBtn.disabled = this.#currentStep === 0;
     this.#dom.nextBtn.textContent = isLast ? "Done" : "Next";
 
@@ -460,14 +473,15 @@ export class OnboardingTour {
   }
 
   async #copyPrompt(): Promise<void> {
-    if (!this.#dom) return;
+    if (!this.#dom || !this.#isOpen) return;
+    const requestId = ++this.#copyRequestId;
     this.#clearCopyTimer();
     try {
       if (!this.#clipboard || typeof this.#clipboard.writeText !== "function") {
         throw new Error("Clipboard unavailable");
       }
       await this.#clipboard.writeText(EXAMPLE_PROMPT);
-      if (this.#destroyed || !this.#dom) return;
+      if (this.#destroyed || !this.#dom || !this.#isOpen || requestId !== this.#copyRequestId) return;
       this.#dom.copyBtn.textContent = "Copied!";
       this.#announce("Example prompt copied.");
       this.#copyTimer = setTimeout(() => {
@@ -475,7 +489,7 @@ export class OnboardingTour {
         this.#resetCopyLabel();
       }, COPY_RESET_MS);
     } catch {
-      if (this.#destroyed || !this.#dom) return;
+      if (this.#destroyed || !this.#dom || !this.#isOpen || requestId !== this.#copyRequestId) return;
       this.#dom.copyBtn.textContent = "Copy failed";
       this.#announce("Could not copy automatically. Select the prompt text to copy.");
     }

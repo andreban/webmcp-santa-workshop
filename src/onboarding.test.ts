@@ -346,11 +346,28 @@ describe("OnboardingTour controller", () => {
     expect(elements["onboarding-next"].textContent).toBe("Next");
     expect(elements["onboarding-prompt-box"].hidden).toBe(true);
 
-    // Viewport resize repositions popover
+    // Viewport resize and scroll reposition popover
     const prevTop = elements["onboarding-tour"].style["top"];
     elements["sky"].rect = { top: 40, left: 760, width: 320, height: 180 };
     win.dispatch("resize");
-    expect(elements["onboarding-tour"].style["top"]).not.toBe(prevTop);
+    const afterResizeTop = elements["onboarding-tour"].style["top"];
+    expect(afterResizeTop).not.toBe(prevTop);
+
+    elements["sky"].rect = { top: 90, left: 760, width: 320, height: 180 };
+    win.dispatch("scroll");
+    expect(elements["onboarding-tour"].style["top"]).not.toBe(afterResizeTop);
+
+    // Back from Step 2 moves focus off backBtn before disabling it, and open(NaN) clamps safely
+    elements["onboarding-back"].onclick?.();
+    expect(tour.currentStep).toBe(1);
+    doc.activeElement = elements["onboarding-back"];
+    elements["onboarding-back"].onclick?.();
+    expect(tour.currentStep).toBe(0);
+    expect(elements["onboarding-back"].disabled).toBe(true);
+    expect(doc.activeElement).toBe(elements["onboarding-next"]);
+
+    tour.open(Number.NaN, "replay");
+    expect(tour.currentStep).toBe(0);
 
     tour.destroy();
   });
@@ -444,6 +461,7 @@ describe("OnboardingTour controller", () => {
 
     await vi.advanceTimersByTimeAsync(2000);
     expect(elements["onboarding-copy"].textContent).toBe("Copy prompt");
+    tour.destroy();
 
     // Rejected clipboard degrades without unhandled rejection
     const tourFail = new OnboardingTour({
@@ -459,9 +477,48 @@ describe("OnboardingTour controller", () => {
 
     expect(elements["onboarding-copy"].textContent).toBe("Copy failed");
     expect(elements["announcer"].textContent).toBe("Could not copy automatically. Select the prompt text to copy.");
-
-    tour.destroy();
     tourFail.destroy();
+
+    // Missing clipboard (clipboard: null) degrades cleanly
+    const tourMissing = new OnboardingTour({
+      hasWebMcp: true,
+      search: "",
+      storage: createMemoryStorage(),
+      clipboard: null,
+    });
+    for (let i = 0; i < 3; i += 1) elements["onboarding-next"].onclick?.();
+    elements["onboarding-copy"].onclick?.();
+    await Promise.resolve();
+    await Promise.resolve();
+
+    expect(elements["onboarding-copy"].textContent).toBe("Copy failed");
+    expect(elements["announcer"].textContent).toBe("Could not copy automatically. Select the prompt text to copy.");
+    tourMissing.destroy();
+
+    // Deferred writeText settling after close("tool") does not overwrite announcer, copy button, or schedule timers
+    let resolveCopy!: () => void;
+    const deferredWrite = new Promise<void>((resolve) => {
+      resolveCopy = resolve;
+    });
+    const tourDeferred = new OnboardingTour({
+      hasWebMcp: true,
+      search: "",
+      storage: createMemoryStorage(),
+      clipboard: { writeText: vi.fn(() => deferredWrite) },
+    });
+    for (let i = 0; i < 3; i += 1) elements["onboarding-next"].onclick?.();
+    elements["onboarding-copy"].onclick?.();
+    elements["announcer"].textContent = "Tool announcement preserved.";
+    tourDeferred.close("tool");
+
+    resolveCopy();
+    await Promise.resolve();
+    await Promise.resolve();
+
+    expect(elements["announcer"].textContent).toBe("Tool announcement preserved.");
+    expect(elements["onboarding-copy"].textContent).toBe("Copy prompt");
+    expect(vi.getTimerCount()).toBe(0);
+    tourDeferred.destroy();
   });
 
   it("uses auto scrollIntoView when reduced motion is preferred and smooth otherwise", () => {

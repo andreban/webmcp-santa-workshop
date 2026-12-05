@@ -976,7 +976,7 @@ body.tour-active .panel:not(.tour-highlight) {
 }
 
 .tour-icon-btn:hover,
-.tour-btn-secondary:hover {
+.tour-btn-secondary:hover:not(:disabled) {
   background: rgb(255 255 255 / 0.2);
 }
 
